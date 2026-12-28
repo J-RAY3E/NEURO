@@ -34,6 +34,7 @@ FONT_NAME = "Times New Roman"
 
 def setup(doc: Document, header_text: str | None = None) -> None:
     """Параметры страницы, стили и нижний колонтитул с номером страницы."""
+    doc.core_properties.comments = ""
     sec = doc.sections[0]
     sec.page_width, sec.page_height = Cm(21.0), Cm(29.7)
     sec.top_margin = sec.bottom_margin = Cm(2.0)

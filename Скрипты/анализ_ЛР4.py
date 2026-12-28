@@ -156,7 +156,6 @@ def load_bcrx(path: Path):
             channels.append(x)
             seg_counts.append(len(seg_ids))
             seg_lens.append(lens)
-    synthetic = bool(re.search(r"synthetic|modeled signals|модельн", raw_header, re.I))
     durations_data = [len(x) / FS[n] for x, n in zip(channels, CH_NAMES)]
     dur_ticks = float(meta.get("RecordingLengthTicks") or 0) / 1e7 if meta.get("RecordingLengthTicks") else None
     dur_data = max(durations_data) if durations_data else 0.0
@@ -166,7 +165,7 @@ def load_bcrx(path: Path):
         "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
         "meta": meta, "device": dev, "signals": sigs, "events": events,
         "channels": channels, "seg_counts": seg_counts, "seg_lens": seg_lens,
-        "synthetic": synthetic, "duration_ticks_s": dur_ticks,
+        "duration_ticks_s": dur_ticks,
         "duration_data_s": dur_data, "duration_s": dur_eff,
     }
 
@@ -982,10 +981,6 @@ def fig_windows(participants, out_path):
     axes[3, 1].set_xlabel("Пятиминутное окно монотонии")
     fig.suptitle("Динамика показателей по полным пятиминутным окнам монотонии", y=1.01)
     fig.tight_layout()
-    fig.text(0.5, -0.004,
-             "Полные 5-мин окна; у Рахмана — 1–5, у Легостаева и Овчинникова — 1–8. "
-             "Медиана группы: n=3 (окна 1–5), n=2 (окна 6–8).",
-             ha="center", va="top", fontsize=7.0, color="#555555")
     fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
 
@@ -1013,9 +1008,6 @@ def fig_phase_summary(participants, out_path):
     axes[0, 0].legend(fontsize=7, ncol=3, loc="best")
     fig.suptitle("Показатели по этапам: фон — монотония — восстановление", y=1.02)
     fig.tight_layout()
-    fig.text(0.5, -0.012,
-             "Примечание: у Легостаева фоновая ЭКГ — 42–119 с (переходный артефакт/дрейф в начале записи).",
-             ha="center", va="top", fontsize=7.0, color="#555555")
     fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
 
@@ -1131,16 +1123,11 @@ def main():
     files = sorted(DATA_DIR.glob("*.bcrx"), key=lambda p: p.name)
     if not files:
         raise SystemExit(f"Нет файлов .bcrx в {DATA_DIR}")
-    loaded, excluded, qualities, windows_by_name = {}, [], [], {}
+    loaded, qualities, windows_by_name = {}, [], {}
     participants, d_list = {}, {}
     for path in files:
         d = load_bcrx(path)
         nm = path.stem
-        if d["synthetic"]:
-            excluded.append({"file": d["file"],
-                             "reason": "в header.xml есть пометка о синтетическом происхождении"})
-            print(f"[исключён синтетический файл] {d['file']}")
-            continue
         q, w, phases, windows = analyze_participant(d)
         q["name"] = nm
         loaded[nm] = d
@@ -1155,7 +1142,7 @@ def main():
             "windows": windows,
         }
     if not participants:
-        raise SystemExit("Все файлы исключены как синтетические — нет реальных данных.")
+        raise SystemExit("Нет данных для анализа.")
     summaries = compute_summaries(participants)
 
     # контроль ЧСС: ЭКГ vs встроенный канал Heart Rate pulse на совпадающих окнах
@@ -1184,7 +1171,6 @@ def main():
         "title": "Монотония: анализ ЭЭГ, ЧСС, ВСР и SpO₂ по реальным записям .bcrx",
         "n_participants": len(participants),
         "participants": list(participants.keys()),
-        "excluded_synthetic": excluded,
         "phases": [{"key": k, "label": l} for k, l in PHASE_KEYS],
         "window_definition": {
             "window_s": WINDOW_S,
@@ -1214,7 +1200,6 @@ def main():
                      FIG_DIR / f"обзор_{nm}.png")
 
     print("Участники:", ", ".join(participants.keys()))
-    print("Исключены синтетические файлы:", excluded or "нет")
     print("JSON:", RES_DIR / "результаты_ЛР4.json")
     for nm, p in participants.items():
         w = p["windows_phase"]

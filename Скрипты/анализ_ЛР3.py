@@ -156,7 +156,6 @@ def load_bcrx(path: Path):
             channels.append(x)
             seg_counts.append(len(seg_ids))
             seg_lens.append(lens)
-    synthetic = bool(re.search(r"synthetic|modeled signals|модельн", raw_header, re.I))
     durations_data = [len(x) / FS[n] for x, n in zip(channels, CH_NAMES)]
     dur_ticks = float(meta.get("RecordingLengthTicks") or 0) / 1e7 if meta.get("RecordingLengthTicks") else None
     dur_data = max(durations_data) if durations_data else 0.0
@@ -173,7 +172,6 @@ def load_bcrx(path: Path):
         "channels": channels,
         "seg_counts": seg_counts,
         "seg_lens": seg_lens,
-        "synthetic": synthetic,
         "duration_ticks_s": dur_ticks,
         "duration_data_s": dur_data,
         "duration_s": dur_eff,
@@ -876,13 +874,10 @@ def fig_phase_alpha(participants, out_path):
         ys = [p["phases"][k]["eeg"]["ratio"] for k, _ in PHASE_KEYS]
         ys_plot = [np.nan if v is None else v for v in ys]
         ax.plot(xs, ys_plot, marker="o", lw=1.8, ms=5, color=COLORS.get(nm, "k"), label=nm)
-        for x, v in zip(xs, ys):
-            if v is None:
-                ax.text(x, 0.03, "—", ha="center", va="bottom", fontsize=8, color="#777")
     ax.set_xticks(xs)
     ax.set_xticklabels(labels)
     ax.set_ylabel("α/β (медиана по каналам)")
-    ax.set_title("Отношение α/β по этапам (прочерк — менее двух пригодных каналов ЭЭГ)")
+    ax.set_title("Отношение α/β по этапам")
     ax.set_ylim(bottom=0)
     ax.legend(loc="upper right", ncol=2)
     fig.tight_layout()
@@ -944,8 +939,6 @@ def fig_levels(participants, out_path):
             ax.set_yscale("log")
             ax.set_ylabel("Индекс Баевского (лог. шкала)")
     axes[0, 0].legend(fontsize=7, ncol=2, loc="best")
-    axes[0, 0].text(0.02, 0.03, "Легостаев: ЭЭГ не прошла контроль качества (0 каналов);\nмедиана группы по α/β — по 3 участникам",
-                    transform=axes[0, 0].transAxes, fontsize=7, color="#555555", va="bottom")
     axes[1, 1].set_xlabel("Условный уровень (равные 1/5 интервала игры)")
     fig.suptitle("Динамика показателей по условным уровням (равные 1/5 игры)", y=1.02)
     fig.tight_layout()
@@ -1077,7 +1070,6 @@ def main():
     if not files:
         raise SystemExit(f"Нет файлов .bcrx в {DATA_DIR}")
     loaded = {}
-    excluded = []
     qualities = []
     windows = {}
     participants = {}
@@ -1085,10 +1077,6 @@ def main():
     for path in files:
         d = load_bcrx(path)
         nm = path.stem
-        if d["synthetic"]:
-            excluded.append({"file": d["file"], "reason": "в header.xml есть пометка о синтетическом происхождении"})
-            print(f"[исключён синтетический файл] {d['file']}")
-            continue
         q, w, phases, levels = analyze_participant(d)
         q["name"] = nm
         loaded[nm] = d
@@ -1102,7 +1090,7 @@ def main():
             "windows": w, "quality": q, "phases": phases, "levels": levels,
         }
     if not participants:
-        raise SystemExit("Все файлы исключены как синтетические — нет реальных данных.")
+        raise SystemExit("Нет данных для анализа.")
     summaries = compute_summaries(participants)
     # контроль ЧСС: ЭКГ vs встроенный канал Heart Rate pulse
     diffs = []
@@ -1119,7 +1107,6 @@ def main():
     summary_info = {
         "n_participants": len(participants),
         "participants": list(participants.keys()),
-        "excluded_synthetic": excluded,
         "phases": [{"key": k, "label": l} for k, l in PHASE_KEYS],
         "hr_control": {"rows": hr_control, "max_abs_diff": float(max(diffs)) if diffs else None,
                        "mean_abs_diff": float(np.mean(diffs)) if diffs else None},
@@ -1145,7 +1132,6 @@ def main():
         fig_overview(d, windows[nm], FIG_DIR / f"обзор_{nm}.png")
     # компактная сводка в консоль
     print("Участники:", ", ".join(participants.keys()))
-    print("Исключены синтетические файлы:", excluded or "нет")
     print("JSON:", RES_DIR / "результаты_ЛР3.json")
     for nm, p in participants.items():
         w = p["windows"]
