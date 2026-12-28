@@ -3,7 +3,7 @@
 
 Читает измеренные файлы .bcrx из папки ЛР3/Данные, разбирает контейнер
 BioCapture (header.xml + *.rec, сырой DEFLATE wbits=-15, float32 LE),
-считает ЭЭГ, ЭКГ/ВСР, SpO2 и условные пятиминутные уровни игры.
+считает ЭЭГ, ЭКГ/ВСР, SpO2 и пять последовательных равных интервалов игры.
 
 Результаты: ЛР3/Результаты/результаты_ЛР3.json, CSV-таблицы и рисунки.
 Запуск из корня репозитория:  python3 Скрипты/анализ_ЛР3.py
@@ -912,7 +912,7 @@ def fig_alpha_beta_heatmap(participants, out_path):
     panels = [
         (axes[0], phase_vals, phase_labels, "По этапам", None),
         (axes[1], level_vals, [str(x) for x in levels],
-         "По уровням игры (НЭН)", "Условный уровень игры (равные 1/5 игры)"),
+         "По интервалам игры (НЭН)", "Номер интервала игры (равные 1/5 игры)"),
     ]
     im = None
     for ax, vals, xlabels, title, xlabel in panels:
@@ -952,7 +952,7 @@ def fig_alpha_beta_heatmap(participants, out_path):
                         ticks=[0, 0.5, 1, 1.5, 2])
     cbar.set_label("α/β (медиана по каналам ЭЭГ)", fontsize=10)
     cbar.ax.tick_params(labelsize=9.2)
-    fig.suptitle("Отношение α/β по этапам и уровням игры", fontsize=12)
+    fig.suptitle("Отношение α/β по этапам и пяти последовательным интервалам игры", fontsize=12)
     fig.text(
         0.01, -0.02,
         "Прочерк обозначает, что для строгого расчёта α/β пригодных каналов ЭЭГ меньше двух.\n"
@@ -1009,7 +1009,7 @@ def fig_levels(participants, out_path):
         ax.plot(levels, med, color="#111111", lw=1.8, ls="--", marker="s", ms=5,
                 markerfacecolor="white", markeredgewidth=1.2, label="медиана группы", zorder=2)
         ax.set_xticks(levels)
-        ax.set_xticklabels([f"L{i}" for i in levels])
+        ax.set_xticklabels([str(i) for i in levels])
         ax.set_ylabel(ylabel)
         if metric == "eeg_ratio":
             ax.set_ylim(bottom=0)
@@ -1017,8 +1017,8 @@ def fig_levels(participants, out_path):
             ax.set_yscale("log")
             ax.set_ylabel("ИН (лог. шкала)")
     axes[0, 0].legend(fontsize=7, ncol=2, loc="best")
-    axes[1, 1].set_xlabel("Условный уровень (равные 1/5 интервала игры)")
-    fig.suptitle("Динамика показателей по условным уровням (равные 1/5 игры)", y=1.02)
+    axes[1, 1].set_xlabel("Номер интервала игры (равные 1/5 интервала игры)")
+    fig.suptitle("Динамика показателей по пяти последовательным интервалам игры", y=1.02)
     fig.tight_layout()
     fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
