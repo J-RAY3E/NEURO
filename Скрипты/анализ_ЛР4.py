@@ -1005,7 +1005,7 @@ def fig_phase_summary(participants, out_path):
         if metric == "baevsky_si":
             ax.set_yscale("log")
     axes[0, 0].legend(fontsize=7, ncol=3, loc="best")
-    fig.suptitle("Показатели по этапам: фон — монотония — восстановление", y=1.02)
+    fig.suptitle("Показатели по этапам: фон, монотония и восстановление", y=1.02)
     fig.tight_layout()
     fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
@@ -1095,8 +1095,8 @@ def fig_alpha_beta_heatmap(participants, out_path):
     fig.suptitle("Отношение α/β по этапам и пятиминутным окнам монотонии", fontsize=12)
     fig.text(
         0.01, -0.02,
-        "Шкала центрирована на 1,0: ниже 1 преобладает β-, выше 1 — α-активность. "
-        "— — данных нет (у Рахмана 5 полных пятиминутных окон).",
+        "Шкала центрирована на 1,0: ниже 1 преобладает β-активность, выше 1 преобладает α-активность. "
+        "Прочерк обозначает отсутствие данных (у Рахмана 5 полных пятиминутных окон).",
         ha="left", va="top", fontsize=9.2, color="#444444",
     )
     fig.savefig(out_path, bbox_inches="tight")
@@ -1127,7 +1127,7 @@ def fig_spectra(d_list, phases_by_name, out_path):
         ax.set_xlabel("Частота, Гц")
         ax.legend(fontsize=6.8, loc="upper right")
     axes[0].set_ylabel("PSD, дБ (мкВ²/Гц)")
-    fig.suptitle("Медианные спектры ЭЭГ по этапам (α 8–13 Гц — оранжевая полоса, β 14–30 Гц — голубая)", y=1.03)
+    fig.suptitle("Медианные спектры ЭЭГ по этапам (оранжевая полоса α 8–13 Гц, голубая полоса β 14–30 Гц)", y=1.03)
     fig.tight_layout()
     fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)

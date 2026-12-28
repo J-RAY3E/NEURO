@@ -856,7 +856,7 @@ def fig_timeline(participants, windows, out_path):
     ax.set_ylim(-0.7, len(names) - 0.3)
     ax.set_yticks([])
     ax.set_xlabel("Время от начала записи, с")
-    ax.set_title("Схема этапов записи и меток (красные линии — события, штриховка — разрыв NaN)")
+    ax.set_title("Схема этапов записи и меток (красные линии обозначают события, штриховка обозначает разрыв NaN)")
     ax.grid(axis="x", alpha=0.3)
     legend = [Patch(facecolor="#d9e2ec", label="фон"),
               Patch(facecolor="#4f81bd", label="игра"),
@@ -992,8 +992,8 @@ def fig_alpha_beta_heatmap(participants, out_path):
     fig.suptitle("Отношение α/β по этапам и уровням игры", fontsize=12)
     fig.text(
         0.01, -0.02,
-        "≈ — ориентировочная оценка по доступным фрагментам ЭЭГ (строгий расчёт по ≥2 каналам недоступен).\n"
-        "Шкала центрирована на 1,0: ниже 1 преобладает β-активность, выше 1 — α-активность.",
+        "«≈» обозначает ориентировочную оценку по доступным фрагментам ЭЭГ (строгий расчёт по ≥2 каналам недоступен).\n"
+        "Шкала центрирована на 1,0: ниже 1 преобладает β-активность, выше 1 преобладает α-активность.",
         ha="left", va="top", fontsize=9.2, color="#444444",
     )
     fig.savefig(out_path, bbox_inches="tight")
@@ -1096,7 +1096,7 @@ def fig_spectra(d_list, windows, out_path):
             ax.legend(fontsize=7, loc="upper right")
     for ax in axes[1, :]:
         ax.set_xlabel("Частота, Гц")
-    fig.suptitle("Медианные спектры ЭЭГ по этапам (α 8–13 Гц — оранжевая полоса, β 14–30 Гц — голубая)", y=1.02)
+    fig.suptitle("Медианные спектры ЭЭГ по этапам (оранжевая полоса α 8–13 Гц, голубая полоса β 14–30 Гц)", y=1.02)
     fig.tight_layout()
     fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
@@ -1167,7 +1167,7 @@ def fig_overview(d, w, out_path):
                      "разрыв NaN", ha="center", va="top", fontsize=7, color="#444444")
     axes[0].set_ylim(bottom=0)
     if n_gaps:
-        axes[0].set_title(f"Обзор записи: {d['file']} (серым — разрыв NaN)", fontsize=10)
+        axes[0].set_title(f"Обзор записи: {d['file']} (серым отмечен разрыв NaN)", fontsize=10)
     else:
         axes[0].set_title(f"Обзор записи: {d['file']}", fontsize=10)
     axes[0].text(g0 + (g1 - g0) / 2.0, axes[0].get_ylim()[1] * 0.96, "игра", ha="center", va="top", fontsize=8, color="#c00000")

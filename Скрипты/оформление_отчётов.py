@@ -366,15 +366,13 @@ def title_page(doc, lab_no, members, teacher="Билый Андрей Михай
     r.font.size = Pt(13)
     r.bold = True
     par.paragraph_format.space_before = Pt(18)
-    par = doc.add_paragraph()
-    par.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r = par.add_run("Санкт-Петербург")
-    r.font.size = Pt(13)
-    par.paragraph_format.space_before = Pt(36)
-    par = doc.add_paragraph()
-    par.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r = par.add_run(year)
-    r.font.size = Pt(13)
+    fpar = doc.sections[0].first_page_footer.paragraphs[0]
+    fpar.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    fpar.paragraph_format.space_before = Pt(0)
+    fpar.paragraph_format.space_after = Pt(0)
+    fr = fpar.add_run(f"Санкт-Петербург, {year}")
+    fr.font.name = FONT_NAME
+    fr.font.size = Pt(13)
     doc.add_page_break()
 
 
