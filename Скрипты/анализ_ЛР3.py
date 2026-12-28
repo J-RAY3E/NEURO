@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Расчёт показателей ЛР3 «Нервно-эмоциональное напряжение во время игры».
 
-Читает реальные файлы .bcrx из папки ЛР3/Данные, разбирает контейнер
+Читает измеренные файлы .bcrx из папки ЛР3/Данные, разбирает контейнер
 BioCapture (header.xml + *.rec, сырой DEFLATE wbits=-15, float32 LE),
 считает ЭЭГ, ЭКГ/ВСР, SpO2 и условные пятиминутные уровни игры.
 
@@ -903,7 +903,7 @@ def fig_phase_cardio(participants, out_path):
     axes[0, 0].set_yscale("log")
     axes[0, 0].set_ylabel("ЧСС по ЭКГ, уд/мин (лог. шкала)")
     axes[0, 0].legend(fontsize=7, ncol=2, loc="best")
-    fig.suptitle("Показатели ЭКГ и ВСР по этапам (4 реальные записи)", y=1.02)
+    fig.suptitle("Показатели ЭКГ и ВСР по этапам (4 измеренные записи)", y=1.02)
     fig.tight_layout()
     fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)

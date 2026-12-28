@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Сборка отчёта по лабораторной работе № 4 «Монотония» (реальные записи .bcrx).
+"""Сборка отчёта по лабораторной работе № 4 «Монотония» (измеренные записи .bcrx).
 
 Структура отчёта: задание, исходные данные, теоретическая часть
 (оборудование, методы, формулы), результаты, интерпретация результатов, выводы.
@@ -39,42 +39,6 @@ GROUP = ["Бирюков Ян", "Кантунья Жан", "Легостаев �
          "Немировская Татьяна", "Овчинников Максим", "Рахман Матвей"]
 PHASES = [("background", "Фон"), ("load", "Монотония"), ("recovery", "Восстановление")]
 
-DATA_REL = {nm: f"../Данные/{nm}.bcrx" for nm in REAL}
-PRES_REL = "../../Презентации/Нейрофизиология - Л7_8.pptx"
-LR3_REL = "../../ЛР3/Отчёт/Нейрофизиология_ЛР3_2026.pdf"
-
-
-def res_rel(name):
-    return f"../Результаты/{name}"
-
-
-def fig_rel(name):
-    return f"../Результаты/рисунки/{name}"
-
-
-def script_rel(name):
-    return f"../../Скрипты/{name}"
-
-
-RES_FILES = [
-    "результаты_ЛР4.json",
-    "качество_записей_ЛР4.csv",
-    "показатели_этапов_ЛР4.csv",
-    "показатели_пятиминутных_окон_ЛР4.csv",
-    "сводка_окон_ЛР4.csv",
-    "динамика_окон_ЛР4.csv",
-]
-FIG_FILES = [
-    ("схема_этапов_и_окон_ЛР4.png", "схема этапов и 5-минутных окон"),
-    ("спектры_ээг_этапы_ЛР4.png", "спектры ЭЭГ по этапам"),
-    ("показатели_этапов_ЛР4.png", "показатели по этапам"),
-    ("динамика_пятиминутных_окон_ЛР4.png", "динамика 5-минутных окон"),
-    ("обзор_Легостаев.png", "обзор «Легостаев»"),
-    ("обзор_Овчинников.png", "обзор «Овчинников»"),
-    ("обзор_Рахман.png", "обзор «Рахман»"),
-]
-SCRIPT_FILES = ["анализ_ЛР4.py", "построение_отчёта_ЛР4.py", "оформление_отчётов.py"]
-
 TOC_ENTRIES = [
     "Задание",
     "Исходные данные",
@@ -87,16 +51,6 @@ TOC_ENTRIES = [
     "Интерпретация результатов",
     "Выводы",
 ]
-
-EXPECTED_LINKS = (
-    [DATA_REL[nm] for nm in REAL]
-    + [res_rel(n) for n in RES_FILES]
-    + [res_rel("toc_pages_ЛР4.json")]
-    + [fig_rel(n) for n, _ in FIG_FILES]
-    + [script_rel(n) for n in SCRIPT_FILES]
-    + [PRES_REL, LR3_REL]
-)
-
 
 def num(x, nd=2, dash="—", sign=False):
     if x is None:
@@ -121,10 +75,6 @@ def f2(x):
 
 def interval_approx(a, b):
     return f"{int(round(a))}–{int(round(b))}"
-
-
-def lnk(text, rel):
-    return ("link", text, rel)
 
 
 def phase(nm, key):
@@ -156,7 +106,7 @@ def build(pages):
     of.setup(doc, header_text="Группа 3 · Нейрофизиология · Лабораторная работа № 4 · 2026")
     of.title_page(
         doc, 4, GROUP,
-        topic="Монотония: данные за каждые 5 минут нагрузки по реальным записям .bcrx",
+        topic="Монотония: данные за каждые 5 минут нагрузки по измеренным записям .bcrx",
     )
     of.toc(doc, TOC_ENTRIES, pages)
     doc.add_page_break()
@@ -164,44 +114,17 @@ def build(pages):
     # Задание
     doc.add_heading("Задание", level=1)
     of.p(doc, "Проверить, достигается ли состояние спокойствия и снижения активации при "
-              "длительной монотонной нагрузке по реальным записям .bcrx. Сравниваются фон, "
+              "длительной монотонной нагрузке по измеренным записям .bcrx. Сравниваются фон, "
               "монотония и восстановление, а также динамика показателей за каждые 5 минут "
               "нагрузки по ЭЭГ (Pα, Pβ, α/β), ЧСС, SDNN, RMSSD, pNN50, индексу напряжения "
               "Баевского, LF/HF и SpO2.")
 
     doc.add_heading("Исходные данные", level=2)
-    parts = [("text", "Реальные записи .bcrx от 03 и 08.12.2025: ")]
-    for i, nm in enumerate(REAL):
-        if i:
-            parts.append(("text", ", "))
-        parts.append(lnk(f"{nm}.bcrx", DATA_REL[nm]))
-    parts.append(("text", "."))
-    of.link_paragraph(doc, parts, size=9, after=2)
-    parts = [("text", "Результаты расчёта: ")]
-    for i, name in enumerate(RES_FILES):
-        if i:
-            parts.append(("text", ", "))
-        parts.append(lnk(name, res_rel(name)))
-    parts.append(("text", "; карта оглавления: "))
-    parts.append(lnk("toc_pages_ЛР4.json", res_rel("toc_pages_ЛР4.json")))
-    parts.append(("text", "."))
-    of.link_paragraph(doc, parts, size=8.5, after=2)
-    parts = [("text", "Рисунки: ")]
-    for i, (name, label) in enumerate(FIG_FILES):
-        if i:
-            parts.append(("text", ", "))
-        parts.append(lnk(label, fig_rel(name)))
-    parts.append(("text", ". Скрипты: "))
-    for i, name in enumerate(SCRIPT_FILES):
-        if i:
-            parts.append(("text", ", "))
-        parts.append(lnk(name, script_rel(name)))
-    parts.append(("text", ". Материалы: "))
-    parts.append(lnk("презентация курса", PRES_REL))
-    parts.append(("text", ", "))
-    parts.append(lnk("отчёт по ЛР3", LR3_REL))
-    parts.append(("text", "."))
-    of.link_paragraph(doc, parts, size=8.5, after=2)
+    of.p(doc, "Измеренные записи .bcrx от 03 и 08.12.2025: Легостаев, Овчинников, Рахман "
+              "(фон, монотония и восстановление; 4 отведения ЭЭГ, ЭКГ, пульс и SpO2). "
+              "Файлы записей, результатов расчёта и рисунков находятся в репозитории в "
+              "каталогах ЛР4/Данные и ЛР4/Результаты, скрипты — в каталоге Скрипты.",
+         size=10.5)
 
     # Теоретическая часть
     doc.add_heading("Теоретическая часть", level=1)
@@ -284,7 +207,8 @@ def build(pages):
               "В окнах 6–8 участвуют двое. От первого окна к последнему у "
               "Легостаева выросли SDNN и LF/HF, у Овчинникова снизились SDNN, RMSSD, LF и HF и "
               "вырос ИН, у Рахмана выросли SDNN, RMSSD и HF и снизился ИН. Без поправки значимы 7 "
-              "из 45 трендов (p < 0,05), после поправки Бонферрони значимых нет.")
+              "из 45 трендов (p < 0,05), после поправки Бонферрони значимых нет.",
+         bold_prefix="Оценка динамики. ")
     of.figure(doc, FIG_DIR / "динамика_пятиминутных_окон_ЛР4.png",
               "Рисунок 2 — Динамика показателей по полным пятиминутным окнам", width=12.6)
 
@@ -342,18 +266,15 @@ def main():
     print("Страницы оглавления:", json.dumps(pages, ensure_ascii=False))
     if missing:
         print("НЕ НАЙДЕНЫ ЗАГОЛОВКИ:", missing)
-    uris, problems, _ = of.verify_relative_links(pdf_path, expected=EXPECTED_LINKS)
+    uris, problems, _ = of.verify_relative_links(pdf_path)
     print(f"PDF: {pdf_path}")
-    print(f"Ссылок в PDF (уникальных): {len(uris)}; ожидалось: {len(EXPECTED_LINKS)}")
+    print(f"Гиперссылок на файлы в PDF: {len(uris)}")
     if problems:
-        print("ПРОБЛЕМЫ СО ССЫЛКАМИ:")
+        print("ПРОБЛЕМЫ:")
         for pr in problems:
             print("  -", pr)
-    else:
-        print("Все относительные ссылки PDF указывают на существующие файлы; все ожидаемые ссылки "
-              "присутствуют.")
     print("Страниц в PDF:", len(of.pdf_page_texts(pdf_path)))
-    if missing or problems:
+    if missing or problems or uris:
         raise SystemExit(1)
 
 

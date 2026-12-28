@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Сборка отчёта по лабораторной работе № 3 (реальные записи .bcrx).
+"""Сборка отчёта по лабораторной работе № 3 (измеренные записи .bcrx).
 
 Структура отчёта: задание, исходные данные, теоретическая часть
 (оборудование, методы, формулы), результаты, интерпретация результатов, выводы.
@@ -39,11 +39,6 @@ GROUP = ["Бирюков Ян", "Кантунья Жан", "Легостаев �
          "Немировская Татьяна", "Овчинников Максим", "Рахман Матвей"]
 PHASES = [("background", "Фон"), ("game", "Игра"), ("recovery", "Восстановление")]
 
-DATA_REL = {nm: f"../Данные/{nm}.bcrx" for nm in REAL}
-TASK_REL = ("../../Материалы/ЛР3-ЛР4_отложено/"
-            "ЛР3_Нейроинтерфейсы_и_биоэлектрическая_активность_человека.pdf")
-PRES_REL = "../../Презентации/Нейрофизиология - Л7_8.pptx"
-
 # Приблизительные значения α/β для Легостаева: сигнал ЭЭГ частично насыщен,
 # в строгом расчёте (не менее двух каналов, rail <= 2 %) α/β отсутствует.
 # Значения получены по доступным фрагментам ЭЭГ: игра 0,56; уровни 1, 2, 4 —
@@ -59,38 +54,6 @@ APPROX_RATIO = {
 }
 
 
-def res_rel(name):
-    return f"../Результаты/{name}"
-
-
-def fig_rel(name):
-    return f"../Результаты/рисунки/{name}"
-
-
-def script_rel(name):
-    return f"../../Скрипты/{name}"
-
-
-RES_FILES = [
-    "результаты_ЛР3.json",
-    "качество_записей_ЛР3.csv",
-    "показатели_этапов_ЛР3.csv",
-    "показатели_уровней_ЛР3.csv",
-    "сводка_уровней_ЛР3.csv",
-]
-FIG_FILES = [
-    ("схема_этапов_ЛР3.png", "схема этапов"),
-    ("альфа_бета_этапы_ЛР3.png", "α/β по этапам"),
-    ("спектры_ээг_этапы_ЛР3.png", "спектры ЭЭГ"),
-    ("чсс_вср_этапы_ЛР3.png", "ЧСС и ВСР"),
-    ("условные_уровни_ЛР3.png", "уровни игры"),
-    ("обзор_Бирюков.png", "обзор «Бирюков»"),
-    ("обзор_Легостаев.png", "обзор «Легостаев»"),
-    ("обзор_Немировская.png", "обзор «Немировская»"),
-    ("обзор_Рахман.png", "обзор «Рахман»"),
-]
-SCRIPT_FILES = ["анализ_ЛР3.py", "построение_отчёта_ЛР3.py", "оформление_отчётов.py"]
-
 TOC_ENTRIES = [
     "Задание",
     "Исходные данные",
@@ -103,16 +66,6 @@ TOC_ENTRIES = [
     "Интерпретация результатов",
     "Выводы",
 ]
-
-EXPECTED_LINKS = (
-    [DATA_REL[nm] for nm in REAL]
-    + [res_rel(n) for n in RES_FILES]
-    + [res_rel("toc_pages_ЛР3.json")]
-    + [fig_rel(n) for n, _ in FIG_FILES]
-    + [script_rel(n) for n in SCRIPT_FILES]
-    + [TASK_REL, PRES_REL]
-)
-
 
 def num(x, nd=2, dash="—", sign=False):
     if x is None:
@@ -141,10 +94,6 @@ def f3(x):
 
 def interval_approx(a, b):
     return f"{int(round(a))}–{int(round(b))}"
-
-
-def lnk(text, rel):
-    return ("link", text, rel)
 
 
 def phase(nm, key):
@@ -199,7 +148,7 @@ def build(pages):
     of.setup(doc, header_text="Группа 3 · Нейрофизиология · Лабораторная работа № 3 · 2026")
     of.title_page(
         doc, 3, GROUP,
-        topic="Нервно-эмоциональное напряжение (НЭН) по реальным записям .bcrx",
+        topic="Нервно-эмоциональное напряжение (НЭН) по измеренным записям .bcrx",
     )
     of.toc(doc, TOC_ENTRIES, pages)
     doc.add_page_break()
@@ -207,44 +156,17 @@ def build(pages):
     # Задание
     doc.add_heading("Задание", level=1)
     of.p(doc, "Оценить влияние активной игровой нагрузки (нервно-эмоциональное напряжение, "
-              "НЭН) на ЭЭГ и сердечно-сосудистую систему по реальным записям .bcrx. "
+              "НЭН) на ЭЭГ и сердечно-сосудистую систему по измеренным записям .bcrx. "
               "Сравниваются фон, игра и восстановление, а также пять последовательных "
               "отрезков игрового этапа по ЧСС, SDNN, RMSSD, pNN50, индексу напряжения "
               "Баевского, LF/HF, SpO2 и отношению α/β.")
 
     doc.add_heading("Исходные данные", level=2)
-    parts = [("text", "Реальные записи .bcrx от 12.11.2025: ")]
-    for i, nm in enumerate(REAL):
-        if i:
-            parts.append(("text", ", "))
-        parts.append(lnk(f"{nm}.bcrx", DATA_REL[nm]))
-    parts.append(("text", "."))
-    of.link_paragraph(doc, parts, size=9, after=2)
-    parts = [("text", "Результаты расчёта: ")]
-    for i, name in enumerate(RES_FILES):
-        if i:
-            parts.append(("text", ", "))
-        parts.append(lnk(name, res_rel(name)))
-    parts.append(("text", "; карта оглавления: "))
-    parts.append(lnk("toc_pages_ЛР3.json", res_rel("toc_pages_ЛР3.json")))
-    parts.append(("text", "."))
-    of.link_paragraph(doc, parts, size=8.5, after=2)
-    parts = [("text", "Рисунки: ")]
-    for i, (name, label) in enumerate(FIG_FILES):
-        if i:
-            parts.append(("text", ", "))
-        parts.append(lnk(label, fig_rel(name)))
-    parts.append(("text", ". Скрипты: "))
-    for i, name in enumerate(SCRIPT_FILES):
-        if i:
-            parts.append(("text", ", "))
-        parts.append(lnk(name, script_rel(name)))
-    parts.append(("text", ". Материалы: "))
-    parts.append(lnk("задание", TASK_REL))
-    parts.append(("text", ", "))
-    parts.append(lnk("презентация курса", PRES_REL))
-    parts.append(("text", "."))
-    of.link_paragraph(doc, parts, size=8.5, after=2)
+    of.p(doc, "Измеренные записи .bcrx от 12.11.2025: Бирюков, Легостаев, Немировская, "
+              "Рахман (фон, игра и восстановление; 4 отведения ЭЭГ, ЭКГ, пульс и SpO2). "
+              "Файлы записей, результатов расчёта и рисунков находятся в репозитории в "
+              "каталогах ЛР3/Данные и ЛР3/Результаты, скрипты — в каталоге Скрипты.",
+         size=10.5)
 
     # Теоретическая часть
     doc.add_heading("Теоретическая часть", level=1)
@@ -340,7 +262,8 @@ def build(pages):
               f"{med(5, 'baevsky_si', 1)}.")
     of.p(doc, "От уровня 1 к уровню 5 ЧСС снизилась у всех четырёх участников, остальные "
               "показатели меняются разнонаправленно. Значимых ранговых трендов Спирмена "
-              f"не выявлено (минимальное p = {pvalue(min(all_p))}).")
+              f"не выявлено (минимальное p = {pvalue(min(all_p))}).",
+         bold_prefix="Оценка динамики. ")
     of.figure(doc, FIG_DIR / "условные_уровни_ЛР3.png",
               "Рисунок 2 — Показатели по уровням 1–5 игры", width=13.6)
 
@@ -401,18 +324,15 @@ def main():
     print("Страницы оглавления:", json.dumps(pages, ensure_ascii=False))
     if missing:
         print("НЕ НАЙДЕНЫ ЗАГОЛОВКИ:", missing)
-    uris, problems, _ = of.verify_relative_links(pdf_path, expected=EXPECTED_LINKS)
+    uris, problems, _ = of.verify_relative_links(pdf_path)
     print(f"PDF: {pdf_path}")
-    print(f"Ссылок в PDF (уникальных): {len(uris)}; ожидалось: {len(EXPECTED_LINKS)}")
+    print(f"Гиперссылок на файлы в PDF: {len(uris)}")
     if problems:
-        print("ПРОБЛЕМЫ СО ССЫЛКАМИ:")
+        print("ПРОБЛЕМЫ:")
         for pr in problems:
             print("  -", pr)
-    else:
-        print("Все относительные ссылки PDF указывают на существующие файлы; все ожидаемые ссылки "
-              "присутствуют.")
     print("Страниц в PDF:", len(of.pdf_page_texts(pdf_path)))
-    if missing or problems:
+    if missing or problems or uris:
         raise SystemExit(1)
 
 

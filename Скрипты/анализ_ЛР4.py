@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Расчёт показателей ЛР4 «Монотония» по реальным записям .bcrx.
+"""Расчёт показателей ЛР4 «Монотония» по измеренным записям .bcrx.
 
 Протокол: фон ~2 мин — монотония ~40 мин — восстановление ~2 мин.
 Дополнительно (по требованию преподавателя) игровой/рабочий интервал
@@ -911,7 +911,7 @@ def fig_timeline(participants, windows_by_name, out_path):
     ax.set_ylim(-0.7, len(names) - 0.3)
     ax.set_yticks([])
     ax.set_xlabel("Время от начала записи, мин")
-    ax.set_title("Схема этапов и пятиминутных окон монотонии (реальные записи)")
+    ax.set_title("Схема этапов и пятиминутных окон монотонии (измеренные записи)")
     handles = [Patch(facecolor="#d9e2ec", label="фон"),
                Patch(facecolor="#4f81bd", label="монотония"),
                Patch(facecolor="#9bbb59", label="восстановление"),
@@ -1168,7 +1168,7 @@ def main():
 
     summary_info = {
         "lab": 4,
-        "title": "Монотония: анализ ЭЭГ, ЧСС, ВСР и SpO₂ по реальным записям .bcrx",
+        "title": "Монотония: анализ ЭЭГ, ЧСС, ВСР и SpO₂ по измеренным записям .bcrx",
         "n_participants": len(participants),
         "participants": list(participants.keys()),
         "phases": [{"key": k, "label": l} for k, l in PHASE_KEYS],
