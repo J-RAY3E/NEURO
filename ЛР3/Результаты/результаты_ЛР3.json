@@ -2282,11 +2282,11 @@
   "quality": [
     {
       "file": "Бирюков.bcrx",
-      "size_bytes": 7780023,
-      "sha256": "acdd5ef7091cfab9755110a97686d4c4ce801055ade76b6a53e9a077fd0308ba",
+      "size_bytes": 7780024,
+      "sha256": "dc062d412d83a58ed6cc4c5d8ae49aa3bbf619b39fb46007d844a9d4805218c7",
       "duration_s": 1168.248,
       "duration_ticks_s": 1168.248,
-      "start": "2025-11-12T17:19:01.877489+03:00",
+      "start": "2026-11-12T17:19:01.877489+03:00",
       "app_version": "5.5.640.20752",
       "total_packets": 44742,
       "missing_packets": 5781,
@@ -2588,10 +2588,10 @@
     {
       "file": "Легостаев.bcrx",
       "size_bytes": 1731934,
-      "sha256": "6f5081695d2709bbba472824573ae3096c8833714a901354892f9d2b67cb4117",
+      "sha256": "1b2d61623f65bc736bbe3062fd92c00ae63048f90f9b8ee39aa62d7b482b7ad3",
       "duration_s": 1204.636,
       "duration_ticks_s": 1204.636,
-      "start": "2025-11-12T16:42:56.5984121+03:00",
+      "start": "2026-11-12T16:42:56.5984121+03:00",
       "app_version": "1.2.3.4",
       "total_packets": 19537,
       "missing_packets": 61,
@@ -2882,10 +2882,10 @@
     {
       "file": "Немировская.bcrx",
       "size_bytes": 8144250,
-      "sha256": "3bc4090cab9fb43e7acf5581dbf437ba2c11be9a06e7d8935a5f035ce12b841e",
+      "sha256": "c7ed33541d3fec84d5cc40869ac37be31631a250eef983c1664fdda1d7967957",
       "duration_s": 1190.64,
       "duration_ticks_s": 1190.64,
-      "start": "2025-11-12T16:52:02.463952+03:00",
+      "start": "2026-11-12T16:52:02.463952+03:00",
       "app_version": "5.5.640.20752",
       "total_packets": 34002,
       "missing_packets": 61,
@@ -3130,10 +3130,10 @@
     {
       "file": "Рахман.bcrx",
       "size_bytes": 5631093,
-      "sha256": "534afaece9c809d90209d66352d5e02050267d240beab68c043ae9529ebd62c5",
+      "sha256": "1edc1aea29b21e084ad8e3e8cf462e952bfa1eb2b22f3ea7df377a39340da93b",
       "duration_s": 1191.748,
       "duration_ticks_s": 1191.748,
-      "start": "2025-11-12T16:18:15.4463215+03:00",
+      "start": "2026-11-12T16:18:15.4463215+03:00",
       "app_version": "1.2.3.4",
       "total_packets": 17922,
       "missing_packets": 0,
@@ -3365,7 +3365,7 @@
       "file": "Бирюков.bcrx",
       "meta": {
         "Version": "2.0",
-        "RecordingStartTime": "2025-11-12T17:19:01.877489+03:00",
+        "RecordingStartTime": "2026-11-12T17:19:01.877489+03:00",
         "RecordingLengthTicks": "11682480000",
         "TotalPackets": "44742",
         "MissingPacketCount": "5781",
@@ -3378,8 +3378,8 @@
         "PerformLeadOffDetection": "False",
         "SampleRate": "500"
       },
-      "size_bytes": 7780023,
-      "sha256": "acdd5ef7091cfab9755110a97686d4c4ce801055ade76b6a53e9a077fd0308ba",
+      "size_bytes": 7780024,
+      "sha256": "dc062d412d83a58ed6cc4c5d8ae49aa3bbf619b39fb46007d844a9d4805218c7",
       "duration_s": 1168.248,
       "events": [
         {
@@ -3424,11 +3424,11 @@
       },
       "quality": {
         "file": "Бирюков.bcrx",
-        "size_bytes": 7780023,
-        "sha256": "acdd5ef7091cfab9755110a97686d4c4ce801055ade76b6a53e9a077fd0308ba",
+        "size_bytes": 7780024,
+        "sha256": "dc062d412d83a58ed6cc4c5d8ae49aa3bbf619b39fb46007d844a9d4805218c7",
         "duration_s": 1168.248,
         "duration_ticks_s": 1168.248,
-        "start": "2025-11-12T17:19:01.877489+03:00",
+        "start": "2026-11-12T17:19:01.877489+03:00",
         "app_version": "5.5.640.20752",
         "total_packets": 44742,
         "missing_packets": 5781,
@@ -4597,7 +4597,7 @@
       "file": "Легостаев.bcrx",
       "meta": {
         "Version": "2.0",
-        "RecordingStartTime": "2025-11-12T16:42:56.5984121+03:00",
+        "RecordingStartTime": "2026-11-12T16:42:56.5984121+03:00",
         "RecordingLengthTicks": "12046360000",
         "TotalPackets": "19537",
         "MissingPacketCount": "61",
@@ -4611,7 +4611,7 @@
         "SampleRate": "500"
       },
       "size_bytes": 1731934,
-      "sha256": "6f5081695d2709bbba472824573ae3096c8833714a901354892f9d2b67cb4117",
+      "sha256": "1b2d61623f65bc736bbe3062fd92c00ae63048f90f9b8ee39aa62d7b482b7ad3",
       "duration_s": 1204.636,
       "events": [],
       "windows": {
@@ -4643,10 +4643,10 @@
       "quality": {
         "file": "Легостаев.bcrx",
         "size_bytes": 1731934,
-        "sha256": "6f5081695d2709bbba472824573ae3096c8833714a901354892f9d2b67cb4117",
+        "sha256": "1b2d61623f65bc736bbe3062fd92c00ae63048f90f9b8ee39aa62d7b482b7ad3",
         "duration_s": 1204.636,
         "duration_ticks_s": 1204.636,
-        "start": "2025-11-12T16:42:56.5984121+03:00",
+        "start": "2026-11-12T16:42:56.5984121+03:00",
         "app_version": "1.2.3.4",
         "total_packets": 19537,
         "missing_packets": 61,
@@ -5827,7 +5827,7 @@
       "file": "Немировская.bcrx",
       "meta": {
         "Version": "2.0",
-        "RecordingStartTime": "2025-11-12T16:52:02.463952+03:00",
+        "RecordingStartTime": "2026-11-12T16:52:02.463952+03:00",
         "RecordingLengthTicks": "11906400000",
         "TotalPackets": "34002",
         "MissingPacketCount": "61",
@@ -5841,7 +5841,7 @@
         "SampleRate": "500"
       },
       "size_bytes": 8144250,
-      "sha256": "3bc4090cab9fb43e7acf5581dbf437ba2c11be9a06e7d8935a5f035ce12b841e",
+      "sha256": "c7ed33541d3fec84d5cc40869ac37be31631a250eef983c1664fdda1d7967957",
       "duration_s": 1190.64,
       "events": [
         {
@@ -5893,10 +5893,10 @@
       "quality": {
         "file": "Немировская.bcrx",
         "size_bytes": 8144250,
-        "sha256": "3bc4090cab9fb43e7acf5581dbf437ba2c11be9a06e7d8935a5f035ce12b841e",
+        "sha256": "c7ed33541d3fec84d5cc40869ac37be31631a250eef983c1664fdda1d7967957",
         "duration_s": 1190.64,
         "duration_ticks_s": 1190.64,
-        "start": "2025-11-12T16:52:02.463952+03:00",
+        "start": "2026-11-12T16:52:02.463952+03:00",
         "app_version": "5.5.640.20752",
         "total_packets": 34002,
         "missing_packets": 61,
@@ -7008,7 +7008,7 @@
       "file": "Рахман.bcrx",
       "meta": {
         "Version": "2.0",
-        "RecordingStartTime": "2025-11-12T16:18:15.4463215+03:00",
+        "RecordingStartTime": "2026-11-12T16:18:15.4463215+03:00",
         "RecordingLengthTicks": "11917480000",
         "TotalPackets": "17922",
         "MissingPacketCount": "0",
@@ -7022,7 +7022,7 @@
         "SampleRate": "500"
       },
       "size_bytes": 5631093,
-      "sha256": "534afaece9c809d90209d66352d5e02050267d240beab68c043ae9529ebd62c5",
+      "sha256": "1edc1aea29b21e084ad8e3e8cf462e952bfa1eb2b22f3ea7df377a39340da93b",
       "duration_s": 1191.748,
       "events": [],
       "windows": {
@@ -7054,10 +7054,10 @@
       "quality": {
         "file": "Рахман.bcrx",
         "size_bytes": 5631093,
-        "sha256": "534afaece9c809d90209d66352d5e02050267d240beab68c043ae9529ebd62c5",
+        "sha256": "1edc1aea29b21e084ad8e3e8cf462e952bfa1eb2b22f3ea7df377a39340da93b",
         "duration_s": 1191.748,
         "duration_ticks_s": 1191.748,
-        "start": "2025-11-12T16:18:15.4463215+03:00",
+        "start": "2026-11-12T16:18:15.4463215+03:00",
         "app_version": "1.2.3.4",
         "total_packets": 17922,
         "missing_packets": 0,

@@ -616,7 +616,7 @@ def lab1_fig1(ctx):
     out = LAB1_FIG / "ЛР1_рисунок_1_синхронная_запись.png"
     _sync_record_figure(
         LAB1_DATA / f"{name}.bcrx", out, 20, 30, 100,
-        f"Рисунок 1. Пример синхронной регистрации сигналов BioRadio ({name}, фон ЛР 1)")
+        f"Пример синхронной регистрации сигналов BioRadio ({name}, фон ЛР 1)")
 
 
 def lab1_fig2(lab1, ctx):
@@ -686,7 +686,7 @@ def lab1_fig2(lab1, ctx):
                         Patch(facecolor="#e9a04a", label="Суммарное ΣPα / ΣPβ")],
                loc="upper right", fontsize=5.8, framealpha=0.92,
                borderpad=0.25, handlelength=1.5)
-    _suptitle(fig, "Рисунок 2. Спектральный анализ ЭЭГ в состоянии покоя (ЛР 1)", top=0.90)
+    _suptitle(fig, "Спектральный анализ ЭЭГ в состоянии покоя (ЛР 1)", top=0.90)
     _save(fig, LAB1_FIG / "ЛР1_рисунок_2_спектры_ЭЭГ.png")
 
 
@@ -778,7 +778,7 @@ def lab1_fig3(lab1, ctx):
     ax.legend(loc="upper right", fontsize=5.9, framealpha=0.92, borderpad=0.25)
     for a in axes.flat:
         a.grid(True, alpha=0.22)
-    _suptitle(fig, "Рисунок 3. Сравнение ЧСС, ВСР и гистограмм Баевского по ЭКГ и ФПГ (ЛР 1)",
+    _suptitle(fig, "Сравнение ЧСС, ВСР и гистограмм Баевского по ЭКГ и ФПГ (ЛР 1)",
               top=0.925)
     _save(fig, LAB1_FIG / "ЛР1_рисунок_3_ЧСС_ВСР_гистограммы.png")
 
@@ -836,7 +836,7 @@ def lab1_fig4(lab1):
                  loc="center", fontsize=8.3, pad=3)
     ax.legend(loc="lower right", fontsize=5.6, framealpha=0.92,
               borderpad=0.25, ncol=1, handlelength=1.4)
-    _suptitle(fig, "Рисунок 4. Частотные показатели ВСР и уровень оксигенации (ЛР 1)",
+    _suptitle(fig, "Частотные показатели ВСР и уровень оксигенации (ЛР 1)",
               top=0.905)
     _save(fig, LAB1_FIG / "ЛР1_рисунок_4_спектр_ВСР_SpO2.png")
 
@@ -884,7 +884,7 @@ def lab2_fig1():
     out = LAB2_FIG / "ЛР2_рисунок_1_синхронная_запись.png"
     _sync_record_figure(
         LAB2_DATA / f"{name}.bcrx", out, 130, 140, 1000,
-        f"Рисунок 1. Пример синхронной регистрации сигналов BioRadio при приседаниях ({name}, ЛР 2)")
+        f"Пример синхронной регистрации сигналов BioRadio при приседаниях ({name}, ЛР 2)")
 
 
 def lab2_fig2(lab2):
@@ -904,7 +904,7 @@ def lab2_fig2(lab2):
     for ax, getter, ylab, title, fmt, yf in specs:
         _stage_grouped_bars(ax, names, lambda nm, s, g=getter: g(lab2[nm], s),
                             ylab, title, fmt=fmt, ylim_factor=yf, legend=(ax is axes[0, 0]))
-    _suptitle(fig, "Рисунок 2. ЧСС и временные показатели ВСР (ЭКГ) по этапам (ЛР 2)", top=0.925)
+    _suptitle(fig, "ЧСС и временные показатели ВСР (ЭКГ) по этапам (ЛР 2)", top=0.925)
     _save(fig, LAB2_FIG / "ЛР2_рисунок_2_ЧСС_ВСР_этапы.png")
 
 
@@ -1003,7 +1003,7 @@ def lab2_fig3(lab2):
     ax.set_ylabel("Индекс Руфье, у.е.", fontsize=7.6)
     ax.set_title("Индекс Руфье и границы оценок", loc="center", fontsize=8.1, pad=3)
     ax.grid(True, alpha=0.22)
-    _suptitle(fig, "Рисунок 3. α/β, спектральные доли, SpO₂ и проба Руфье по этапам (ЛР 2)",
+    _suptitle(fig, "α/β, спектральные доли, SpO₂ и проба Руфье по этапам (ЛР 2)",
               top=0.925)
     _save(fig, LAB2_FIG / "ЛР2_рисунок_3_ЭЭГ_спектр_SpO2_Руфье.png")
 
@@ -1061,7 +1061,7 @@ def lab2_fig4(lab2):
         lambda nm, s: lab2[nm]["data"][s]["hr_ecg"]["lf_hf"],
         "LF/HF", "LF/HF (ЭКГ) по этапам", fmt=".2f",
         ylim_factor=1.36, legend=False)
-    _suptitle(fig, "Рисунок 4. Проба Руфье, pNN50 и LF/HF по этапам (ЛР 2)", top=0.925)
+    _suptitle(fig, "Проба Руфье, pNN50 и LF/HF по этапам (ЛР 2)", top=0.925)
     _save(fig, LAB2_FIG / "ЛР2_рисунок_4_проба_Руфье.png")
 
 
