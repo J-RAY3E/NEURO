@@ -51,7 +51,7 @@ DATA_TYPE = "учебные записи"
 STAGES = ["фон", "раннее_0_2", "позднее"]
 STAGE_LABELS = ["До нагрузки", "0–2 мин", "Позднее"]
 
-FIGW = 6.55  # ширина рисунка, дюймы (≈ 16,6 см при вставке в DOCX)
+FIGW = 6.55  # ширина рисунка, дюймы (около 16,6 см при вставке в DOCX)
 
 plt.rcParams.update({
     "font.family": "DejaVu Sans",
@@ -190,7 +190,7 @@ def hrv(rr_sec, detrend=False):
             float(o[k + "_ms2"] / o["tp_star_ms2"] * 100)
             if o["tp_star_ms2"] > 0 else None
         )
-    # Индекс Баевского: гистограмма 50 мс, Mo и MxDMn в секундах, AMo в %
+    # Индекс напряжения: гистограмма 50 мс, Mo и MxDMn в секундах, AMo в %
     hist, edges = np.histogram(
         vd / 1000.0,
         bins=np.arange(np.floor(vd.min() / 50) * 0.05, vd.max() / 1000 + 0.05, 0.05),
@@ -227,12 +227,12 @@ def eeg_band_powers(data, t0, t1):
                 m = (frs >= lo) & (frs < hi)
                 return float(np.trapezoid(px[m], frs[m]))
 
-            powers.append([band(0.5, 4), band(4, 8), band(8, 12),
-                           band(12, 30), band(30, 40)])
+            powers.append([band(0.5, 4), band(4, 8), band(8, 13),
+                           band(14, 30), band(30, 40)])
         if powers:
             p = np.median(powers, axis=0)
             mspec = np.median(psds, axis=0)
-            m = (frs >= 7) & (frs <= 13)
+            m = (frs >= 8) & (frs <= 13)
             per[ch] = {
                 "delta": float(p[0]), "theta": float(p[1]),
                 "alpha": float(p[2]), "beta": float(p[3]),
@@ -381,10 +381,14 @@ def analyze():
         }
         ctx["lab2_rr"][name] = {}
         for stg, (t0, t1) in stages.items():
-            detr = stg == "раннее_0_2"
             eeg, _ = eeg_band_powers(d, t0, t1)
-            ecg_h, ecg_pk = cardio(d, "ECG", t0, t1, detrend=detr)
-            ppg_h, _ = cardio(d, "PPG", t0, t1, detrend=detr)
+            ecg_h, ecg_pk = cardio(d, "ECG", t0, t1, detrend=True)
+            ppg_h, _ = cardio(d, "PPG", t0, t1, detrend=True)
+            # Все этапы ЛР2 короче 300 с, поэтому VLF и TP* не оцениваются,
+            # а доли VLF/LF/HF в TP* не приводятся.
+            for h in (ecg_h, ppg_h):
+                for key in ("vlf_ms2", "tp_star_ms2", "vlf_pct", "lf_pct", "hf_pct"):
+                    h[key] = None
             rr, _ = clean_rr(np.diff(ecg_pk))
             ctx["lab2_rr"][name][stg] = rr
             entry["data"][stg] = {
@@ -452,6 +456,8 @@ def save_results(lab1, lab1_stats, lab2, lab2_stats):
             "дата_записей": "2026-10-28",
             "участников": len(lab2),
             "единицы": "ЧСС — уд/мин; SDNN, RMSSD — мс; спектральные мощности — мс²; SpO₂ — %.",
+            "примечание_ВСР": "VLF и TP* не оцениваются: длительность всех этапов меньше 300 с; "
+                              "RR на всех трёх этапах освобождены от линейного тренда.",
         },
         "participants": lab2,
         "stats": lab2_stats,
@@ -466,9 +472,9 @@ def save_results(lab1, lab1_stats, lab2, lab2_stats):
         w.writerow(["испытуемый", "тип_данных", "длительность_с", "начало_записи",
                     "alpha_beta_среднее", "alpha_beta_сумма",
                     "ЧСС_ЭКГ", "SDNN_ЭКГ", "RMSSD_ЭКГ", "pNN50_ЭКГ", "HF_ЭКГ", "LF_ЭКГ",
-                    "VLF_ЭКГ", "LFHF_ЭКГ", "TP_ЭКГ", "SI_ЭКГ",
+                    "VLF_ЭКГ", "LFHF_ЭКГ", "TP_ЭКГ", "ИН_ЭКГ",
                     "ЧСС_ФПГ", "SDNN_ФПГ", "RMSSD_ФПГ", "pNN50_ФПГ", "HF_ФПГ", "LF_ФПГ",
-                    "VLF_ФПГ", "LFHF_ФПГ", "TP_ФПГ", "SI_ФПГ",
+                    "VLF_ФПГ", "LFHF_ФПГ", "TP_ФПГ", "ИН_ФПГ",
                     "SpO2_среднее", "SpO2_SD", "SpO2_мин", "SpO2_макс"])
         for nm, e in lab1.items():
             ecg, ppg, sp = e["hr_ecg"], e["hr_ppg"], e["spo2"]
@@ -488,7 +494,7 @@ def save_results(lab1, lab1_stats, lab2, lab2_stats):
         w = csv.writer(f)
         w.writerow(["испытуемый", "тип_данных", "этап", "окно_с", "alpha_beta",
                     "ЧСС_ЭКГ", "SDNN_ЭКГ", "RMSSD_ЭКГ", "pNN50_ЭКГ", "HF_ЭКГ", "LF_ЭКГ",
-                    "VLF_ЭКГ", "LFHF_ЭКГ", "SI_ЭКГ", "ЧСС_ФПГ", "SDNN_ФПГ", "SI_ФПГ",
+                    "LFHF_ЭКГ", "ИН_ЭКГ", "ЧСС_ФПГ", "SDNN_ФПГ", "ИН_ФПГ",
                     "SpO2_среднее", "SpO2_SD"])
         for nm, e in lab2.items():
             for stg in STAGES:
@@ -498,7 +504,7 @@ def save_results(lab1, lab1_stats, lab2, lab2_stats):
                 w.writerow([nm, DATA_TYPE, stg, f"{t0}-{t1}", _num(d["eeg"]["mean_ratio"], 3),
                             _num(ecg["hr_bpm"], 1), _num(ecg["sdnn_ms"], 1), _num(ecg["rmssd_ms"], 1),
                             _num(ecg["pnn50_pct"], 1), int(round(ecg["hf_ms2"])), int(round(ecg["lf_ms2"])),
-                            int(round(ecg["vlf_ms2"])), _num(ecg["lf_hf"], 2), _num(ecg["baevsky_si"], 1),
+                            _num(ecg["lf_hf"], 2), _num(ecg["baevsky_si"], 1),
                             _num(ppg["hr_bpm"], 1), _num(ppg["sdnn_ms"], 1), _num(ppg["baevsky_si"], 1),
                             _num(sp["mean"], 2), _num(sp["sd"], 2)])
 
@@ -602,7 +608,7 @@ def _sync_record_figure(data_path, out_path, w0, w1, ylim_eeg, title_text):
         cand = int(np.argmin(np.abs(rel - 2.4)))
         x_p, y_p = rel[cand], ppg_f[int(pulses[cand] * 250)]
         axes[5].annotate(
-            f"Задержка пульсовой волны\n(PTT ≈ {med:.0f} мс)",
+            f"Задержка пульсовой волны\n(PTT, {med:.0f} мс)",
             xy=(x_p, y_p), xytext=(max(1.2, x_p - 1.0), y_p + 4.2),
             fontsize=6.4, fontweight="bold", color="#1f3f7a",
             bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="none", alpha=0.85),
@@ -634,16 +640,16 @@ def lab1_fig2(lab1, ctx):
         hy, = ax.plot(fr[m], px[m] / norm, lw=0.9, color=col,
                       label=f"{nm} ({ch})")
         handles.append(hy)
-    ax.axvspan(8, 12, color=C_ALPHA, alpha=0.85, zorder=0)
-    ax.axvspan(12, 30, color=C_BETA, alpha=0.75, zorder=0)
+    ax.axvspan(8, 13, color=C_ALPHA, alpha=0.85, zorder=0)
+    ax.axvspan(14, 30, color=C_BETA, alpha=0.75, zorder=0)
     ax.set_xlim(1, 30)
     ax.set_xticks([5, 10, 15, 20, 25, 30])
     ax.set_xlabel("Частота, Гц")
     ax.set_ylabel("Относительная СПМ, 1/Гц")
     ax.set_title("Нормированные спектры ЭЭГ (задние отведения)",
                  loc="center", fontsize=8.2, pad=3)
-    extra = [Patch(facecolor="#b7d7b0", label="α-ритм (8–12 Гц)"),
-             Patch(facecolor="#b9d7f0", label="β-ритм (12–30 Гц)")]
+    extra = [Patch(facecolor="#b7d7b0", label="α-ритм (8–13 Гц)"),
+             Patch(facecolor="#b9d7f0", label="β-ритм (14–30 Гц)")]
     ax.legend(handles=handles + extra, loc="upper right", ncol=2,
               frameon=True, framealpha=0.92, fontsize=5.8,
               borderpad=0.25, handlelength=1.5, columnspacing=0.8)
@@ -732,25 +738,25 @@ def lab1_fig3(lab1, ctx):
                  loc="center", fontsize=8.2, pad=3)
     ax.legend(loc="upper right", fontsize=6.0, framealpha=0.92, borderpad=0.25)
 
-    # (в) индекс Баевского
+    # (в) индекс напряжения
     ax = axes[1, 0]
     v1 = [lab1[n]["hr_ecg"]["baevsky_si"] for n in names]
     v2 = [lab1[n]["hr_ppg"]["baevsky_si"] for n in names]
     ax.axhspan(50, 150, color="#d5ead7", alpha=0.85, zorder=0)
-    b1 = ax.bar(x - w / 2, v1, w, color="#d98b36", label="ЭКГ (SI)", zorder=2)
-    b2 = ax.bar(x + w / 2, v2, w, color="#f0b45a", label="ФПГ (SI)", zorder=2)
+    b1 = ax.bar(x - w / 2, v1, w, color="#d98b36", label="ИН (ЭКГ)", zorder=2)
+    b2 = ax.bar(x + w / 2, v2, w, color="#f0b45a", label="ИН (ФПГ)", zorder=2)
     for rect, val, lift in [(r, v, 1.5) for r, v in zip(b1, v1)] + \
                            [(r, v, 18.0) for r, v in zip(b2, v2)]:
         ax.text(rect.get_x() + rect.get_width() / 2, val + lift, f"{val:.1f}".replace(".", ","),
                 ha="center", va="bottom", fontsize=5.2, fontweight="bold")
     ax.set_xticks(x, names, rotation=30, ha="right", fontsize=6.8)
-    ax.set_ylabel("Индекс напряжения Баевского (SI), у.е.")
+    ax.set_ylabel("ИН, усл. ед.")
     ax.set_ylim(0, max(v1 + v2) * 1.95)
-    ax.set_title("Индекс напряжения (SI): ЭКГ vs ФПГ",
+    ax.set_title("ИН: ЭКГ и ФПГ",
                  loc="center", fontsize=8.2, pad=3)
     ax.legend(handles=[Patch(facecolor="#d5ead7", label="Норма покоя (50–150 у.е.)"),
-                       Patch(facecolor="#d98b36", label="ЭКГ (SI)"),
-                       Patch(facecolor="#f0b45a", label="ФПГ (SI)")],
+                       Patch(facecolor="#d98b36", label="ИН (ЭКГ)"),
+                       Patch(facecolor="#f0b45a", label="ИН (ФПГ)")],
               loc="upper left", fontsize=6.0, framealpha=0.92, borderpad=0.25)
 
     # (г) гистограммы RR
@@ -769,16 +775,16 @@ def lab1_fig3(lab1, ctx):
     for (si, nm), rr, col in zip(pick, rr_all, cols):
         ax.hist(rr, bins=bins, weights=np.ones(len(rr)) / len(rr) * 100,
                 histtype="stepfilled", alpha=0.42, color=col, edgecolor=col,
-                linewidth=0.9, label=f"{nm} (SI={si:.1f}".replace(".", ",") + ")")
+                linewidth=0.9, label=f"{nm} (ИН={si:.1f}".replace(".", ",") + ")")
     ax.set_xlabel("Длительность RR-интервала, мс (шаг 50 мс)")
     ax.set_ylabel("Доля интервалов (AMo), %")
-    ax.set_title("Гистограммы RR-интервалов по Р.М. Баевскому\n(контрастные типы)",
+    ax.set_title("Гистограммы RR-интервалов\n(контрастные типы)",
                  loc="center", fontsize=8.0, pad=3)
     ax.set_xlim(lo, hi)
     ax.legend(loc="upper right", fontsize=5.9, framealpha=0.92, borderpad=0.25)
     for a in axes.flat:
         a.grid(True, alpha=0.22)
-    _suptitle(fig, "Сравнение ЧСС, ВСР и гистограмм Баевского по ЭКГ и ФПГ (ЛР 1)",
+    _suptitle(fig, "Сравнение ЧСС, ВСР и гистограмм RR-интервалов по ЭКГ и ФПГ (ЛР 1)",
               top=0.925)
     _save(fig, LAB1_FIG / "ЛР1_рисунок_3_ЧСС_ВСР_гистограммы.png")
 
@@ -899,7 +905,7 @@ def lab2_fig2(lab2):
         (axes[1, 0], lambda e, s: e["data"][s]["hr_ecg"]["rmssd_ms"],
          "RMSSD, мс", "RMSSD (ЭКГ) по этапам", ".1f", 1.36),
         (axes[1, 1], lambda e, s: e["data"][s]["hr_ecg"]["baevsky_si"],
-         "SI, у.е.", "Стресс-индекс Баевского (ЭКГ) по этапам", ".1f", 1.36),
+         "ИН, у.е.", "ИН (ЭКГ) по этапам", ".1f", 1.36),
     ]
     for ax, getter, ylab, title, fmt, yf in specs:
         _stage_grouped_bars(ax, names, lambda nm, s, g=getter: g(lab2[nm], s),
@@ -909,13 +915,14 @@ def lab2_fig2(lab2):
 
 
 def _ruffier_category(ri):
-    for lim, lab, col in [
-        (3, "отлично", "#2e8b57"), (6, "хорошо", "#8bc34a"),
-        (10, "средне", "#f1c40f"), (15, "удовлетворительно", "#e67e22"),
-    ]:
-        if ri <= lim:
-            return lab, col
-    return "плохо", "#c0392b"
+    # Полуоткрытые интервалы по шкале преподавателя: <5, 5–<10, 10–<15, >=15.
+    if ri < 5:
+        return "отличное", "#2e8b57"
+    if ri < 10:
+        return "удовлетворительное", "#8bc34a"
+    if ri < 15:
+        return "слабое", "#e67e22"
+    return "очень слабое", "#c0392b"
 
 
 def lab2_fig3(lab2):
@@ -929,34 +936,39 @@ def lab2_fig3(lab2):
         "Отношение α/β", "Отношение α/β ЭЭГ по этапам", fmt=".2f",
         ylim_factor=1.34, legend=True, ref_line=1.0)
 
-    # (б) средний относительный вклад VLF/LF/HF по этапам
+    # (б) средний относительный вклад LF и HF в сумму LF + HF по этапам
+    # (VLF и TP* не оцениваются: длительность этапов меньше 300 с)
     ax = axes[0, 1]
     x = np.arange(len(STAGES))
+
+    def _share(h, band_key):
+        lf, hf = h["lf_ms2"], h["hf_ms2"]
+        tot = lf + hf
+        return lf / tot * 100.0 if band_key == "lf_ms2" and tot > 0 else (
+            hf / tot * 100.0 if tot > 0 else 0.0)
+
     comp = {
-        "VLF, %": [np.mean([lab2[nm]["data"][s]["hr_ecg"]["vlf_pct"] for nm in names]) for s in STAGES],
-        "LF, %": [np.mean([lab2[nm]["data"][s]["hr_ecg"]["lf_pct"] for nm in names]) for s in STAGES],
-        "HF, %": [np.mean([lab2[nm]["data"][s]["hr_ecg"]["hf_pct"] for nm in names]) for s in STAGES],
+        "LF, %": [np.mean([_share(lab2[nm]["data"][s]["hr_ecg"], "lf_ms2")
+                           for nm in names]) for s in STAGES],
+        "HF, %": [np.mean([_share(lab2[nm]["data"][s]["hr_ecg"], "hf_ms2")
+                           for nm in names]) for s in STAGES],
     }
-    cols = {"VLF, %": "#d9772b", "LF, %": "#2874b5", "HF, %": "#2e8b57"}
+    cols = {"LF, %": "#2874b5", "HF, %": "#2e8b57"}
     bottom = np.zeros(len(STAGES))
-    for k in ["VLF, %", "LF, %", "HF, %"]:
+    for k in ["LF, %", "HF, %"]:
         v = np.array(comp[k])
         ax.bar(x, v, 0.55, bottom=bottom, color=cols[k], label=k, zorder=2)
         for xi, vi, bi in zip(x, v, bottom):
-            if k == "VLF, %":
-                ax.text(xi, 102.5, f"VLF {vi:.1f}%".replace(".", ","),
-                        ha="center", va="bottom", fontsize=5.1,
-                        color="#8a4b12", fontweight="bold")
-            else:
-                ax.text(xi, bi + vi / 2, f"{vi:.1f}".replace(".", ","),
-                        ha="center", va="center", fontsize=5.4, color="white",
-                        fontweight="bold")
+            ax.text(xi, bi + vi / 2, f"{vi:.1f}".replace(".", ","),
+                    ha="center", va="center", fontsize=5.6, color="white",
+                    fontweight="bold")
         bottom += v
     ax.set_xticks(x, STAGE_LABELS, fontsize=6.8)
-    ax.set_ylim(0, 122)
-    ax.set_ylabel("Доля TP*, %", fontsize=7.6)
-    ax.set_title("Средний вклад VLF/LF/HF в TP* (ЭКГ)", loc="center", fontsize=8.1, pad=3)
-    ax.legend(loc="upper center", ncol=3, fontsize=5.5, framealpha=0.92,
+    ax.set_ylim(0, 110)
+    ax.set_ylabel("Доля LF + HF, %", fontsize=7.6)
+    ax.set_title("Средний вклад LF и HF в сумму LF + HF (ЭКГ)",
+                 loc="center", fontsize=8.1, pad=3)
+    ax.legend(loc="upper center", ncol=2, fontsize=5.5, framealpha=0.92,
               borderpad=0.25, handlelength=1.2, columnspacing=0.8,
               bbox_to_anchor=(0.5, 1.01))
     ax.grid(True, alpha=0.22)
@@ -991,10 +1003,10 @@ def lab2_fig3(lab2):
         ax.text(rect.get_x() + rect.get_width() / 2, val + 0.25,
                 f"{val:.1f}".replace(".", ","), ha="center", va="bottom",
                 fontsize=5.5, fontweight="bold")
-    for y in [3, 6, 10, 15]:
+    for y in [5, 10, 15]:
         ax.axhline(y, color="#555555", ls="--", lw=0.65, zorder=1)
-    zones = [(1.5, "отлично"), (4.5, "хорошо"), (8.0, "средне"),
-             (12.5, "удовлетворительно"), (16.2, "плохо")]
+    zones = [(2.5, "отличное"), (7.5, "удовлетворительное"),
+             (12.5, "слабое"), (16.2, "очень слабое")]
     for y, lab in zones:
         ax.text(4.6, y, lab, va="center", ha="left", fontsize=5.2, color="#555555")
     ax.set_xlim(-0.55, 6.6)

@@ -602,7 +602,7 @@ METRICS = [
     ("sdnn_ms", "SDNN, мс"),
     ("rmssd_ms", "RMSSD, мс"),
     ("pnn50_pct", "pNN50, %"),
-    ("baevsky_si", "ИН Баевского"),
+    ("baevsky_si", "ИН"),
     ("lf_hf", "LF/HF"),
     ("hf_ms2", "HF, мс²"),
     ("lf_ms2", "LF, мс²"),
@@ -784,7 +784,7 @@ def export_csv(participants, quality_list, summaries):
     headers = ["Участник", "Этап", "Начало, с", "Конец, с", "Длительность, с",
                "Каналов ЭЭГ", "Pα, мкВ²", "Pβ, мкВ²", "α/β",
                "ЧСС (ЭКГ), уд/мин", "Охват ЭКГ, %", "RR принято",
-               "SDNN, мс", "RMSSD, мс", "pNN50, %", "ИН Баевского",
+               "SDNN, мс", "RMSSD, мс", "pNN50, %", "ИН",
                "VLF, мс²", "LF, мс²", "HF, мс²", "LF/HF",
                "SpO₂ среднее, %", "SpO₂ SD", "SpO₂ min", "SpO₂ max",
                "HR-канал (среднее), уд/мин"]
@@ -867,46 +867,14 @@ def fig_timeline(participants, windows, out_path):
     plt.close(fig)
 
 
-# Приблизительные значения α/β для Легостаева и Рахмана (как в отчёте):
-# сигнал ЭЭГ частично насыщен, строгий расчёт по ≥2 каналам недоступен.
-APPROX_RATIO = {
-    ("Легостаев", "game"): 0.56,
-    ("Легостаев", "recovery"): 0.56,
-    ("Легостаев", 1): 0.41,
-    ("Легостаев", 2): 0.60,
-    ("Легостаев", 3): 0.94,
-    ("Легостаев", 4): 1.27,
-    ("Легостаев", 5): 1.27,
-}
+def _ratio_phase_heat(p, key):
+    v = p["phases"][key]["eeg"].get("ratio")
+    return None if v is None else float(v)
 
 
-def _ratio_phase_heat(p, nm, key):
-    eg = p["phases"][key]["eeg"]
-    if eg.get("ratio") is not None:
-        return float(eg["ratio"]), False
-    if nm == "Рахман" and key == "recovery":
-        r = eg.get("channels", {}).get("EEGBR", {}).get("ratio")
-        if r is not None:
-            return float(r), True
-    if (nm, key) in APPROX_RATIO:
-        return float(APPROX_RATIO[(nm, key)]), True
-    return None, False
-
-
-def _ratio_level_heat(lv, nm):
-    eg = lv["eeg"]
-    if eg.get("ratio") is not None:
-        return float(eg["ratio"]), False
-    key = (nm, int(lv["level"]))
-    if key in APPROX_RATIO:
-        return float(APPROX_RATIO[key]), True
-    return None, False
-
-
-def _heat_cell_label(value, approx):
-    if value is None:
-        return "—"
-    return ("≈" if approx else "") + f"{value:.2f}".replace(".", ",")
+def _ratio_level_heat(lv):
+    v = lv["eeg"].get("ratio")
+    return None if v is None else float(v)
 
 
 def fig_alpha_beta_heatmap(participants, out_path):
@@ -917,25 +885,21 @@ def fig_alpha_beta_heatmap(participants, out_path):
     levels = [1, 2, 3, 4, 5]
 
     phase_vals = np.full((len(names), len(phase_keys)), np.nan)
-    phase_approx = np.zeros_like(phase_vals, dtype=bool)
     level_vals = np.full((len(names), len(levels)), np.nan)
-    level_approx = np.zeros_like(level_vals, dtype=bool)
     for i, nm in enumerate(names):
         p = participants[nm]
         for j, key in enumerate(phase_keys):
-            v, ap = _ratio_phase_heat(p, nm, key)
+            v = _ratio_phase_heat(p, key)
             if v is not None:
                 phase_vals[i, j] = v
-                phase_approx[i, j] = ap
         by_level = {int(lv["level"]): lv for lv in p["levels"]}
         for j, lev in enumerate(levels):
             lv = by_level.get(lev)
             if lv is None:
                 continue
-            v, ap = _ratio_level_heat(lv, nm)
+            v = _ratio_level_heat(lv)
             if v is not None:
                 level_vals[i, j] = v
-                level_approx[i, j] = ap
 
     cmap = plt.get_cmap("coolwarm").copy()
     cmap.set_bad("#d9d9d9")
@@ -946,12 +910,12 @@ def fig_alpha_beta_heatmap(participants, out_path):
         gridspec_kw={"width_ratios": [3, 5]},
     )
     panels = [
-        (axes[0], phase_vals, phase_approx, phase_labels, "По этапам", None),
-        (axes[1], level_vals, level_approx, [str(x) for x in levels],
+        (axes[0], phase_vals, phase_labels, "По этапам", None),
+        (axes[1], level_vals, [str(x) for x in levels],
          "По уровням игры (НЭН)", "Условный уровень игры (равные 1/5 игры)"),
     ]
     im = None
-    for ax, vals, approx, xlabels, title, xlabel in panels:
+    for ax, vals, xlabels, title, xlabel in panels:
         im = ax.imshow(np.ma.masked_invalid(vals), cmap=cmap, norm=norm, aspect="auto")
         nrows, ncols = vals.shape
         ax.set_title(title, pad=6, fontsize=11.5)
@@ -975,15 +939,14 @@ def fig_alpha_beta_heatmap(participants, out_path):
             for j in range(ncols):
                 v = vals[i, j]
                 if np.isnan(v):
-                    txt, color, style = "—", "#555555", "normal"
+                    txt, color = "—", "#555555"
                 else:
-                    txt = _heat_cell_label(float(v), bool(approx[i, j]))
+                    txt = f"{float(v):.2f}".replace(".", ",")
                     r, g, b, _ = cmap(norm(float(v)))
                     lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
                     color = "white" if lum < 0.45 else "#111111"
-                    style = "italic" if approx[i, j] else "normal"
                 ax.text(j, i, txt, ha="center", va="center", fontsize=11.5,
-                        color=color, fontstyle=style)
+                        color=color)
 
     cbar = fig.colorbar(im, ax=list(axes), fraction=0.025, pad=0.02,
                         ticks=[0, 0.5, 1, 1.5, 2])
@@ -992,7 +955,7 @@ def fig_alpha_beta_heatmap(participants, out_path):
     fig.suptitle("Отношение α/β по этапам и уровням игры", fontsize=12)
     fig.text(
         0.01, -0.02,
-        "«≈» обозначает ориентировочную оценку по доступным фрагментам ЭЭГ (строгий расчёт по ≥2 каналам недоступен).\n"
+        "Прочерк обозначает, что для строгого расчёта α/β пригодных каналов ЭЭГ меньше двух.\n"
         "Шкала центрирована на 1,0: ниже 1 преобладает β-активность, выше 1 преобладает α-активность.",
         ha="left", va="top", fontsize=9.2, color="#444444",
     )
@@ -1002,7 +965,7 @@ def fig_alpha_beta_heatmap(participants, out_path):
 
 def fig_phase_cardio(participants, out_path):
     metrics = [("hr_bpm", "ЧСС по ЭКГ, уд/мин"), ("sdnn_ms", "SDNN, мс"),
-               ("rmssd_ms", "RMSSD, мс"), ("baevsky_si", "Индекс Баевского, усл. ед.")]
+               ("rmssd_ms", "RMSSD, мс"), ("baevsky_si", "ИН, усл. ед.")]
     fig, axes = plt.subplots(2, 2, figsize=(9.0, 5.6), sharex=True)
     xs = [0, 1, 2]
     labels = ["Фон", "Игра", "Восстановление"]
@@ -1026,7 +989,7 @@ def fig_phase_cardio(participants, out_path):
 
 def fig_levels(participants, out_path):
     metrics = [("eeg_ratio", "α/β"), ("hr_bpm", "ЧСС по ЭКГ, уд/мин"),
-               ("rmssd_ms", "RMSSD, мс"), ("baevsky_si", "Индекс Баевского")]
+               ("rmssd_ms", "RMSSD, мс"), ("baevsky_si", "ИН")]
     fig, axes = plt.subplots(2, 2, figsize=(9.2, 5.8), sharex=True)
     levels = [1, 2, 3, 4, 5]
     for ax, (metric, ylabel) in zip(axes.ravel(), metrics):
@@ -1052,7 +1015,7 @@ def fig_levels(participants, out_path):
             ax.set_ylim(bottom=0)
         if metric == "baevsky_si":
             ax.set_yscale("log")
-            ax.set_ylabel("Индекс Баевского (лог. шкала)")
+            ax.set_ylabel("ИН (лог. шкала)")
     axes[0, 0].legend(fontsize=7, ncol=2, loc="best")
     axes[1, 1].set_xlabel("Условный уровень (равные 1/5 интервала игры)")
     fig.suptitle("Динамика показателей по условным уровням (равные 1/5 игры)", y=1.02)

@@ -571,7 +571,7 @@ def spo2_window(d, t0, t1):
 METRICS = [
     ("eeg_ratio", "α/β"), ("eeg_pa", "Pα, мкВ²"), ("eeg_pb", "Pβ, мкВ²"),
     ("hr_bpm", "ЧСС, уд/мин"), ("sdnn_ms", "SDNN, мс"), ("rmssd_ms", "RMSSD, мс"),
-    ("pnn50_pct", "pNN50, %"), ("baevsky_si", "ИН Баевского"),
+    ("pnn50_pct", "pNN50, %"), ("baevsky_si", "ИН"),
     ("lf_ms2", "LF, мс²"), ("hf_ms2", "HF, мс²"), ("lf_hf", "LF/HF"),
     ("vlf_ms2", "VLF, мс²"), ("tp_star_ms2", "TP*, мс²"),
     ("spo2_mean", "SpO₂, %"), ("hr_pulse_bpm", "HR-канал, уд/мин"),
@@ -794,7 +794,7 @@ def export_csv(participants, quality_list, summaries):
     metric_headers = ["Участник", "Этап", "Начало, с", "Конец, с", "Длительность, с",
                       "ЭКГ начало, с", "ЭКГ конец, с", "Каналов ЭЭГ", "Pα, мкВ²", "Pβ, мкВ²",
                       "α/β", "ЧСС (ЭКГ), уд/мин", "Охват ЭКГ, %", "RR принято",
-                      "SDNN, мс", "RMSSD, мс", "pNN50, %", "ИН Баевского",
+                      "SDNN, мс", "RMSSD, мс", "pNN50, %", "ИН",
                       "VLF, мс²", "LF, мс²", "HF, мс²", "LF/HF", "TP*, мс²",
                       "SpO₂ среднее, %", "SpO₂ SD", "SpO₂ min", "SpO₂ max",
                       "HR-канал (среднее), уд/мин", "HR-канал валидных, %"]
@@ -942,7 +942,7 @@ def fig_windows(participants, out_path):
     panels = [("eeg_ratio", "α/β (медиана каналов)"),
               ("hr_bpm", "ЧСС по ЭКГ, уд/мин"),
               ("sdnn_ms", "SDNN, мс"), ("rmssd_ms", "RMSSD, мс"),
-              ("baevsky_si", "Индекс Баевского (лог. шкала)"),
+              ("baevsky_si", "ИН (лог. шкала)"),
               ("lf_hf", "LF/HF"),
               ("hf_ms2", "HF, мс² (лог. шкала)"),
               ("spo2_mean", "SpO₂, %")]
@@ -988,7 +988,7 @@ def fig_windows(participants, out_path):
 
 def fig_phase_summary(participants, out_path):
     metrics = [("hr_bpm", "ЧСС по ЭКГ, уд/мин"), ("sdnn_ms", "SDNN, мс"),
-               ("rmssd_ms", "RMSSD, мс"), ("baevsky_si", "Индекс Баевского (лог. шкала)")]
+               ("rmssd_ms", "RMSSD, мс"), ("baevsky_si", "ИН (лог. шкала)")]
     fig, axes = plt.subplots(2, 2, figsize=(9.0, 5.8), sharex=True)
     xs = [0, 1, 2]
     labels = ["Фон", "Монотония", "Восстановление"]
