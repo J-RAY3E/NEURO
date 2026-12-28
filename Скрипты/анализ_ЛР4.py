@@ -34,6 +34,7 @@ from scipy import signal, stats
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.colors import TwoSlopeNorm
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
@@ -986,7 +987,7 @@ def fig_windows(participants, out_path):
 
 
 def fig_phase_summary(participants, out_path):
-    metrics = [("eeg_ratio", "α/β (медиана каналов)"), ("hr_bpm", "ЧСС по ЭКГ, уд/мин"),
+    metrics = [("hr_bpm", "ЧСС по ЭКГ, уд/мин"), ("sdnn_ms", "SDNN, мс"),
                ("rmssd_ms", "RMSSD, мс"), ("baevsky_si", "Индекс Баевского (лог. шкала)")]
     fig, axes = plt.subplots(2, 2, figsize=(9.0, 5.8), sharex=True)
     xs = [0, 1, 2]
@@ -1001,13 +1002,103 @@ def fig_phase_summary(participants, out_path):
         ax.set_xticks(xs)
         ax.set_xticklabels(labels)
         ax.set_ylabel(ylabel)
-        if metric == "eeg_ratio":
-            ax.set_ylim(bottom=0)
         if metric == "baevsky_si":
             ax.set_yscale("log")
     axes[0, 0].legend(fontsize=7, ncol=3, loc="best")
     fig.suptitle("Показатели по этапам: фон — монотония — восстановление", y=1.02)
     fig.tight_layout()
+    fig.savefig(out_path, bbox_inches="tight")
+    plt.close(fig)
+
+
+def fig_alpha_beta_heatmap(participants, out_path):
+    """Тепловая карта α/β: этапы (3×3) и полные 5-минутные окна (3×8)."""
+    names = list(participants)
+    phase_keys = [k for k, _ in PHASE_KEYS]
+    phase_labels = ["Фон", "Монотония", "Восстановление"]
+    n_full = max(
+        (w["index"] for p in participants.values() for w in p["windows"]
+         if w["kind"] == "full"),
+        default=0,
+    )
+
+    phase_vals = np.full((len(names), len(phase_keys)), np.nan)
+    win_vals = np.full((len(names), n_full), np.nan)
+    for i, nm in enumerate(names):
+        p = participants[nm]
+        for j, key in enumerate(phase_keys):
+            v = p["phases"][key].get("eeg", {}).get("ratio")
+            if v is not None and np.isfinite(v):
+                phase_vals[i, j] = float(v)
+        for w in p["windows"]:
+            if w["kind"] != "full":
+                continue
+            idx = int(w["index"])
+            if not (1 <= idx <= n_full):
+                continue
+            v = w.get("eeg", {}).get("ratio")
+            if v is not None and np.isfinite(v):
+                win_vals[i, idx - 1] = float(v)
+
+    cmap = plt.get_cmap("coolwarm").copy()
+    cmap.set_bad("#d9d9d9")
+    norm = TwoSlopeNorm(vmin=0.0, vcenter=1.0, vmax=3.2)
+
+    fig, axes = plt.subplots(
+        1, 2, figsize=(10.2, 3.6), constrained_layout=True,
+        gridspec_kw={"width_ratios": [3.2, 8]},
+    )
+    panels = [
+        (axes[0], phase_vals, phase_labels, "По этапам",
+         "x_phase"),
+        (axes[1], win_vals, [str(x) for x in range(1, n_full + 1)],
+         "По полным пятиминутным окнам монотонии", "Полное пятиминутное окно монотонии"),
+    ]
+    im = None
+    for ax, vals, xlabels, title, mode in panels:
+        im = ax.imshow(np.ma.masked_invalid(vals), cmap=cmap, norm=norm, aspect="auto")
+        nrows, ncols = vals.shape
+        ax.set_title(title, pad=6, fontsize=11.5)
+        ax.set_yticks(range(nrows))
+        ax.set_yticklabels(names if ax is axes[0] else [], fontsize=10.5)
+        ax.set_xticks(range(ncols))
+        ax.set_xticklabels(xlabels, fontsize=10)
+        if mode == "x_phase":
+            ax.tick_params(axis="x", labelsize=9.3)
+            plt.setp(ax.get_xticklabels(), rotation=25, ha="right")
+        else:
+            ax.set_xlabel("Полное пятиминутное окно монотонии", fontsize=10)
+        ax.set_xticks(np.arange(-0.5, ncols, 1), minor=True)
+        ax.set_yticks(np.arange(-0.5, nrows, 1), minor=True)
+        ax.grid(which="major", visible=False)
+        ax.grid(which="minor", color="white", linewidth=1.5)
+        ax.tick_params(which="both", length=0)
+        for spine in ax.spines.values():
+            spine.set_visible(False)
+        for i in range(nrows):
+            for j in range(ncols):
+                v = vals[i, j]
+                if np.isnan(v):
+                    txt, color = "—", "#555555"
+                else:
+                    txt = f"{v:.2f}".replace(".", ",")
+                    r, g, b, _ = cmap(norm(float(v)))
+                    lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+                    color = "white" if lum < 0.45 else "#111111"
+                ax.text(j, i, txt, ha="center", va="center", fontsize=11.5,
+                        color=color)
+
+    cbar = fig.colorbar(im, ax=list(axes), fraction=0.025, pad=0.02,
+                        ticks=[0, 0.5, 1, 1.5, 2, 2.5, 3])
+    cbar.set_label("α/β (медиана по каналам ЭЭГ)", fontsize=10)
+    cbar.ax.tick_params(labelsize=9.2)
+    fig.suptitle("Отношение α/β по этапам и пятиминутным окнам монотонии", fontsize=12)
+    fig.text(
+        0.01, -0.02,
+        "Шкала центрирована на 1,0: ниже 1 преобладает β-, выше 1 — α-активность. "
+        "— — данных нет (у Рахмана 5 полных пятиминутных окон).",
+        ha="left", va="top", fontsize=9.2, color="#444444",
+    )
     fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
 
@@ -1193,6 +1284,7 @@ def main():
     fig_timeline(participants, windows_by_name, FIG_DIR / "схема_этапов_и_окон_ЛР4.png")
     fig_windows(participants, FIG_DIR / "динамика_пятиминутных_окон_ЛР4.png")
     fig_phase_summary(participants, FIG_DIR / "показатели_этапов_ЛР4.png")
+    fig_alpha_beta_heatmap(participants, FIG_DIR / "тепловая_карта_альфа_бета_ЛР4.png")
     fig_spectra(d_list, {nm: p["phases"] for nm, p in participants.items()},
                 FIG_DIR / "спектры_ээг_этапы_ЛР4.png")
     for nm, p in participants.items():

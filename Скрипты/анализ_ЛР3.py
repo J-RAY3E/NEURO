@@ -29,6 +29,7 @@ from scipy import signal, stats
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.colors import TwoSlopeNorm
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
@@ -866,21 +867,135 @@ def fig_timeline(participants, windows, out_path):
     plt.close(fig)
 
 
-def fig_phase_alpha(participants, out_path):
-    fig, ax = plt.subplots(figsize=(8.4, 4.2))
-    xs = [0, 1, 2]
-    labels = ["Фон", "Игра", "Восстановление"]
-    for nm, p in participants.items():
-        ys = [p["phases"][k]["eeg"]["ratio"] for k, _ in PHASE_KEYS]
-        ys_plot = [np.nan if v is None else v for v in ys]
-        ax.plot(xs, ys_plot, marker="o", lw=1.8, ms=5, color=COLORS.get(nm, "k"), label=nm)
-    ax.set_xticks(xs)
-    ax.set_xticklabels(labels)
-    ax.set_ylabel("α/β (медиана по каналам)")
-    ax.set_title("Отношение α/β по этапам")
-    ax.set_ylim(bottom=0)
-    ax.legend(loc="upper right", ncol=2)
-    fig.tight_layout()
+# Приблизительные значения α/β для Легостаева и Рахмана (как в отчёте):
+# сигнал ЭЭГ частично насыщен, строгий расчёт по ≥2 каналам недоступен.
+APPROX_RATIO = {
+    ("Легостаев", "game"): 0.56,
+    ("Легостаев", "recovery"): 0.56,
+    ("Легостаев", 1): 0.41,
+    ("Легостаев", 2): 0.60,
+    ("Легостаев", 3): 0.94,
+    ("Легостаев", 4): 1.27,
+    ("Легостаев", 5): 1.27,
+}
+
+
+def _ratio_phase_heat(p, nm, key):
+    eg = p["phases"][key]["eeg"]
+    if eg.get("ratio") is not None:
+        return float(eg["ratio"]), False
+    if nm == "Рахман" and key == "recovery":
+        r = eg.get("channels", {}).get("EEGBR", {}).get("ratio")
+        if r is not None:
+            return float(r), True
+    if (nm, key) in APPROX_RATIO:
+        return float(APPROX_RATIO[(nm, key)]), True
+    return None, False
+
+
+def _ratio_level_heat(lv, nm):
+    eg = lv["eeg"]
+    if eg.get("ratio") is not None:
+        return float(eg["ratio"]), False
+    key = (nm, int(lv["level"]))
+    if key in APPROX_RATIO:
+        return float(APPROX_RATIO[key]), True
+    return None, False
+
+
+def _heat_cell_label(value, approx):
+    if value is None:
+        return "—"
+    return ("≈" if approx else "") + f"{value:.2f}".replace(".", ",")
+
+
+def fig_alpha_beta_heatmap(participants, out_path):
+    """Тепловая карта α/β: этапы (4×3) и уровни игры (4×5)."""
+    names = list(participants)
+    phase_keys = [k for k, _ in PHASE_KEYS]
+    phase_labels = [lbl for _, lbl in PHASE_KEYS]
+    levels = [1, 2, 3, 4, 5]
+
+    phase_vals = np.full((len(names), len(phase_keys)), np.nan)
+    phase_approx = np.zeros_like(phase_vals, dtype=bool)
+    level_vals = np.full((len(names), len(levels)), np.nan)
+    level_approx = np.zeros_like(level_vals, dtype=bool)
+    for i, nm in enumerate(names):
+        p = participants[nm]
+        for j, key in enumerate(phase_keys):
+            v, ap = _ratio_phase_heat(p, nm, key)
+            if v is not None:
+                phase_vals[i, j] = v
+                phase_approx[i, j] = ap
+        by_level = {int(lv["level"]): lv for lv in p["levels"]}
+        for j, lev in enumerate(levels):
+            lv = by_level.get(lev)
+            if lv is None:
+                continue
+            v, ap = _ratio_level_heat(lv, nm)
+            if v is not None:
+                level_vals[i, j] = v
+                level_approx[i, j] = ap
+
+    cmap = plt.get_cmap("coolwarm").copy()
+    cmap.set_bad("#d9d9d9")
+    norm = TwoSlopeNorm(vmin=0.0, vcenter=1.0, vmax=2.0)
+
+    fig, axes = plt.subplots(
+        1, 2, figsize=(9.4, 3.55), constrained_layout=True,
+        gridspec_kw={"width_ratios": [3, 5]},
+    )
+    panels = [
+        (axes[0], phase_vals, phase_approx, phase_labels, "По этапам", None),
+        (axes[1], level_vals, level_approx, [str(x) for x in levels],
+         "По уровням игры (НЭН)", "Условный уровень игры (равные 1/5 игры)"),
+    ]
+    im = None
+    for ax, vals, approx, xlabels, title, xlabel in panels:
+        im = ax.imshow(np.ma.masked_invalid(vals), cmap=cmap, norm=norm, aspect="auto")
+        nrows, ncols = vals.shape
+        ax.set_title(title, pad=6, fontsize=11.5)
+        ax.set_yticks(range(nrows))
+        ax.set_yticklabels(names if ax is axes[0] else [], fontsize=10.5)
+        ax.set_xticks(range(ncols))
+        ax.set_xticklabels(xlabels, fontsize=10.5)
+        if ax is axes[0]:
+            plt.setp(ax.get_xticklabels(), rotation=20, ha="right")
+        if xlabel:
+            ax.set_xlabel(xlabel, fontsize=10)
+        # тонкие белые границы ячеек
+        ax.set_xticks(np.arange(-0.5, ncols, 1), minor=True)
+        ax.set_yticks(np.arange(-0.5, nrows, 1), minor=True)
+        ax.grid(which="major", visible=False)
+        ax.grid(which="minor", color="white", linewidth=1.5)
+        ax.tick_params(which="both", length=0)
+        for spine in ax.spines.values():
+            spine.set_visible(False)
+        for i in range(nrows):
+            for j in range(ncols):
+                v = vals[i, j]
+                if np.isnan(v):
+                    txt, color, style = "—", "#555555", "normal"
+                else:
+                    txt = _heat_cell_label(float(v), bool(approx[i, j]))
+                    r, g, b, _ = cmap(norm(float(v)))
+                    lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+                    color = "white" if lum < 0.45 else "#111111"
+                    style = "italic" if approx[i, j] else "normal"
+                ax.text(j, i, txt, ha="center", va="center", fontsize=11.5,
+                        color=color, fontstyle=style)
+
+    cbar = fig.colorbar(im, ax=list(axes), fraction=0.025, pad=0.02,
+                        ticks=[0, 0.5, 1, 1.5, 2])
+    cbar.set_label("α/β (медиана по каналам ЭЭГ)", fontsize=10)
+    cbar.ax.tick_params(labelsize=9.2)
+    fig.suptitle("Отношение α/β по этапам и уровням игры", fontsize=12)
+    fig.text(
+        0.01, -0.02,
+        "≈ — ориентировочная оценка по доступным фрагментам ЭЭГ (строгий расчёт по ≥2 каналам недоступен).\n"
+        "Шкала центрирована на 1,0: ниже 1 преобладает β-активность, выше 1 — α-активность.",
+        ha="left", va="top", fontsize=9.2, color="#444444",
+    )
     fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
 
@@ -1124,7 +1239,7 @@ def main():
 
     # рисунки
     fig_timeline(participants, windows, FIG_DIR / "схема_этапов_ЛР3.png")
-    fig_phase_alpha(participants, FIG_DIR / "альфа_бета_этапы_ЛР3.png")
+    fig_alpha_beta_heatmap(participants, FIG_DIR / "тепловая_карта_альфа_бета_ЛР3.png")
     fig_phase_cardio(participants, FIG_DIR / "чсс_вср_этапы_ЛР3.png")
     fig_levels(participants, FIG_DIR / "условные_уровни_ЛР3.png")
     fig_spectra(d_list, windows, FIG_DIR / "спектры_ээг_этапы_ЛР3.png")
